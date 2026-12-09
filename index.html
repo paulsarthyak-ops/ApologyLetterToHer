@@ -1,0 +1,698 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Megh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d131f;
+            --surface: #141c2b;
+            --text: #e8e2d5;
+            --muted: #9ba8bd;
+            --accent: #8fa8c8;
+            --border: rgba(143, 168, 200, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            line-height: 1.7;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .serif {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+
+        #rain-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .yt-hidden {
+            position: fixed;
+            left: -9999px;
+            top: -9999px;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Top reading progress line */
+        .progress-track {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: rgba(143, 168, 200, 0.08);
+            z-index: 40;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            transition: width 0.15s ease-out;
+        }
+
+        /* Top corner music control */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            left: 0;
+            z-index: 30;
+            display: flex;
+            justify-content: flex-end;
+            padding: 16px 20px;
+            pointer-events: none;
+        }
+
+        .music-btn {
+            pointer-events: auto;
+            background: rgba(20, 28, 43, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.78rem;
+            letter-spacing: 0.06em;
+            padding: 8px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: border-color 0.25s ease, background-color 0.25s ease;
+        }
+
+        .music-btn:hover {
+            border-color: rgba(143, 168, 200, 0.4);
+            background: #192336;
+        }
+
+        .music-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--muted);
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .music-btn.is-playing .music-dot {
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        /* Opening Envelope Screen */
+        .intro-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: var(--bg);
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+
+        .intro-screen.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .envelope-card {
+            width: 100%;
+            max-width: 390px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 44px 28px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 76px;
+            pointer-events: none;
+            opacity: 0.35;
+        }
+
+        .intro-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--muted);
+            margin-bottom: 14px;
+        }
+
+        .intro-title {
+            font-size: 2.6rem;
+            font-weight: 500;
+            font-style: italic;
+            color: var(--text);
+            line-height: 1.15;
+            margin-bottom: 10px;
+        }
+
+        .intro-sub {
+            font-size: 0.88rem;
+            color: var(--muted);
+            margin-bottom: 30px;
+        }
+
+        .open-btn {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid rgba(143, 168, 200, 0.38);
+            padding: 11px 28px;
+            border-radius: 999px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+        }
+
+        .open-btn:hover {
+            background: rgba(143, 168, 200, 0.12);
+            border-color: var(--accent);
+        }
+
+        .open-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Main Story Layout */
+        .page-content {
+            position: relative;
+            z-index: 10;
+            max-width: 660px;
+            margin: 0 auto;
+            padding: 84px 20px 100px;
+            opacity: 0;
+            transition: opacity 0.9s ease;
+        }
+
+        .page-content.is-visible {
+            opacity: 1;
+        }
+
+        .card-block {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 36px 26px;
+            margin-bottom: 34px;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+        }
+
+        @media (min-width: 640px) {
+            .page-content {
+                padding: 96px 24px 120px;
+            }
+            .card-block {
+                padding: 52px 48px;
+                margin-bottom: 44px;
+            }
+        }
+
+        .section-tag {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--accent);
+            margin-bottom: 26px;
+            display: block;
+        }
+
+        /* Letter Typography */
+        .letter-body {
+            font-size: 1.24rem;
+            line-height: 1.88;
+            color: var(--text);
+        }
+
+        @media (min-width: 640px) {
+            .letter-body {
+                font-size: 1.34rem;
+            }
+        }
+
+        .letter-body p {
+            margin-bottom: 24px;
+        }
+
+        .letter-salutation {
+            font-size: 1.75rem;
+            font-style: italic;
+            margin-bottom: 24px;
+        }
+
+        .letter-sign {
+            margin-top: 32px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+            text-align: right;
+            font-size: 1.45rem;
+            font-style: italic;
+        }
+
+        /* Scroll paragraph focus reveal */
+        .focus-block {
+            opacity: 0.28;
+            transform: translateY(12px);
+            transition: opacity 0.75s ease, transform 0.75s ease;
+        }
+
+        .focus-block.in-focus {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Poem Section */
+        .poem-body {
+            font-size: 1.25rem;
+            line-height: 1.95;
+            font-style: italic;
+            color: var(--text);
+            text-align: center;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 640px) {
+            .poem-body {
+                font-size: 1.36rem;
+            }
+        }
+
+        .poem-stanza {
+            margin-bottom: 28px;
+        }
+
+        .poem-stanza:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Promises Checklist */
+        .promises-intro {
+            font-size: 1.22rem;
+            line-height: 1.8;
+            margin-bottom: 26px;
+            color: var(--text);
+        }
+
+        .promise-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .promise-row {
+            position: relative;
+            padding: 15px 18px 15px 38px;
+            border-radius: 12px;
+            background: rgba(13, 19, 31, 0.52);
+            border: 1px solid rgba(143, 168, 200, 0.1);
+            font-size: 0.96rem;
+            line-height: 1.68;
+            color: #dcd6c8;
+            cursor: pointer;
+            transition: border-color 0.3s ease, background-color 0.3s ease, transform 0.25s ease;
+            user-select: none;
+        }
+
+        /* Steady vertical anchor line & point */
+        .promise-row::before {
+            content: "";
+            position: absolute;
+            left: 16px;
+            top: 18px;
+            bottom: 18px;
+            width: 2px;
+            border-radius: 2px;
+            background: rgba(143, 168, 200, 0.28);
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .promise-row::after {
+            content: "";
+            position: absolute;
+            left: 13px;
+            top: 22px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1.5px solid var(--accent);
+            background: var(--surface);
+            transition: background-color 0.3s ease, transform 0.3s ease;
+        }
+
+        .promise-row:hover,
+        .promise-row.is-checked {
+            border-color: rgba(143, 168, 200, 0.42);
+            background: rgba(143, 168, 200, 0.08);
+            transform: translateX(3px);
+        }
+
+        .promise-row:hover::before,
+        .promise-row.is-checked::before {
+            background: var(--accent);
+            box-shadow: 0 0 8px rgba(143, 168, 200, 0.5);
+        }
+
+        .promise-row.is-checked::after {
+            background: var(--accent);
+            transform: scale(1.1);
+        }
+
+        .promise-hint {
+            margin-top: 22px;
+            font-size: 0.8rem;
+            color: var(--muted);
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="rain-canvas"></canvas>
+
+    <!-- Hidden YouTube Audio Player -->
+    <div class="yt-hidden" aria-hidden="true">
+        <div id="yt-audio"></div>
+    </div>
+
+    <!-- Top Reading Progress Bar -->
+    <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <!-- Top Right Music Control -->
+    <header class="top-bar">
+        <button type="button" class="music-btn" id="music-toggle" aria-label="Toggle background music">
+            <span class="music-dot"></span>
+            <span id="music-label">Music: Off</span>
+        </button>
+    </header>
+
+    <!-- Opening Envelope View -->
+    <section class="intro-screen" id="intro-screen">
+        <div class="envelope-card">
+            <svg class="envelope-flap" viewBox="0 0 400 80" fill="none" preserveAspectRatio="none">
+                <path d="M0 0L200 72L400 0" stroke="#8fa8c8" stroke-width="1"/>
+            </svg>
+            <p class="intro-label">A quiet note before your exams</p>
+            <h1 class="intro-title serif">Megh</h1>
+            <p class="intro-sub">Take your time reading this.</p>
+            <button type="button" class="open-btn" id="open-letter-btn">Open letter</button>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="page-content" id="page-content">
+
+        <!-- 1. The Letter -->
+        <article class="card-block" id="letter-section">
+            <span class="section-tag">The Letter</span>
+            <div class="letter-body serif">
+                <p class="letter-salutation focus-block in-focus">Dear Megh,</p>
+
+                <p class="focus-block">
+                    I know what you are going to say, I know that my preboards are going right now, and that I should focus on my career rather than you. I know that my sorries mean nothing to you, my apologies and sugar coated words mean nothing to you, and I realise it. I have spent countless hours preparing this in hopes that maybe, maybe you would reconsider.
+                </p>
+
+                <p class="focus-block">
+                    This is what rain used to do. This is what I want to do. I understand to you, all that you wish is academic success and validation, and I am really proud of you megh, I really am. And no definitely not, I dont want to bother you, but all I ask is a little, just a little of consideration for me. I know I am in no grounds of even saying that, after what I have done, but I really do want to make things up.
+                </p>
+
+                <p class="focus-block">
+                    Today there was my exam, well I kind of didnt need to study and so I spent the last week and these days making this, in the hopes of fixing things. I dont want to lose someone I hold dear, and held dearest to my heart. I am sorry megh, I am sorry for everything, for playing with your trauma, for hurting you over and over again to the point you lost yourself. And I completely stand with you that you want to test me and study me , and that till I grow emotionally and physically and academically, you are not going to give me a second chance. So this time, put a little, just a little trust in me, just this one time. I know I have broken a thousand times, but I want to rebuilt everything, from scratch.
+                </p>
+
+                <p class="focus-block">
+                    Good luck for your exams as your exams are near and you are stressing out. I know you will do well, I know you can do well and you will absolutely do well. I want to be a pillar by your side, not a burden of yours anymore. You really are a good human being, with a heart which loves everyone the way they want to be loved. I felt loved, I feel loved, and I want to cherish you, and cherish us, one last time. One chance, and I will make it worth it. I will make it worth it.
+                </p>
+
+                <div class="letter-sign focus-block">-Rain</div>
+            </div>
+        </article>
+
+        <!-- 2. The Poem (Only . , ? ! punctuation) -->
+        <section class="card-block" id="poem-section">
+            <span class="section-tag">A Few Lines</span>
+            <div class="poem-body serif">
+                <p class="poem-stanza focus-block">
+                    I made a storm where there should have been calm,<br>
+                    And left heavy shadows inside of your palm.<br>
+                    You gave me a kindness I failed to protect,<br>
+                    With words that were careless and hard to forget.
+                </p>
+
+                <p class="poem-stanza focus-block">
+                    I know you are chasing the dreams in your head,<br>
+                    With pages to finish and long nights ahead.<br>
+                    I will not stand in the way of your light,<br>
+                    I just want to learn how to finally do right.
+                </p>
+
+                <p class="poem-stanza focus-block">
+                    Can loud, reckless weather turn gentle and slow?<br>
+                    Like quiet rain falling so something can grow.<br>
+                    No rushing your heart, no asking for grace,<br>
+                    Just holding a steady and patient place.
+                </p>
+
+                <p class="poem-stanza focus-block">
+                    So study and shine while I work on my part,<br>
+                    And earn back the trust of your generous heart!
+                </p>
+            </div>
+        </section>
+
+        <!-- 3. Commitments / Promises -->
+        <section class="card-block" id="promises-section">
+            <span class="section-tag">My Commitments</span>
+            <p class="promises-intro serif focus-block">
+                I made a seperate promise section so that you can see the commitments I am making and ofcourse tell me if I fail-
+            </p>
+
+            <ul class="promise-list" id="promise-list">
+                <li class="promise-row focus-block">I do want to become a better person, one who is kind and gentle and never be rude and harsh ever again.</li>
+                <li class="promise-row focus-block">I want to have patience in myself, be patient enough to stand by your side when you are breaking apart</li>
+                <li class="promise-row focus-block">I want to face my fears than running away.</li>
+                <li class="promise-row focus-block">I do NOT want to include anyone between us, no one will know what I want to do, what I will do and what we are doing, no one.</li>
+                <li class="promise-row focus-block">I will improve myself, not just emotionally but academically as well(even though I already am but yes).</li>
+                <li class="promise-row focus-block">And lastly, I want to have courage, courage enough to approach you and fix things, rather than blame you. I want to have the guts to accept my mistakes and make chances rather than blame you.</li>
+            </ul>
+
+            <p class="promise-hint focus-block">Tap any promise to mark it and hold me to it.</p>
+        </section>
+
+    </main>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script>
+        const VIDEO_ID = "Viz1-XiVO8Q";
+        let player = null;
+        let isPlayerReady = false;
+        let isMusicOn = false;
+        let wantsAutoplay = false;
+
+        const musicToggle = document.getElementById("music-toggle");
+        const musicLabel = document.getElementById("music-label");
+
+        function updateMusicUI(playing) {
+            isMusicOn = playing;
+            musicLabel.textContent = playing ? "Music: On" : "Music: Off";
+            musicToggle.classList.toggle("is-playing", playing);
+        }
+
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player("yt-audio", {
+                height: "1",
+                width: "1",
+                videoId: VIDEO_ID,
+                playerVars: {
+                    autoplay: 0,
+                    controls: 0,
+                    loop: 1,
+                    playlist: VIDEO_ID,
+                    playsinline: 1
+                },
+                events: {
+                    onReady: function () {
+                        isPlayerReady = true;
+                        player.setVolume(75);
+                        if (wantsAutoplay) {
+                            tryStartAudio();
+                        }
+                    },
+                    onStateChange: function (event) {
+                        if (event.data === YT.PlayerState.PLAYING) {
+                            updateMusicUI(true);
+                        } else if (event.data === YT.PlayerState.PAUSED) {
+                            updateMusicUI(false);
+                        } else if (event.data === YT.PlayerState.ENDED && isMusicOn) {
+                            player.playVideo();
+                        }
+                    }
+                }
+            });
+        }
+
+        function tryStartAudio() {
+            if (!isPlayerReady || !player) {
+                wantsAutoplay = true;
+                return;
+            }
+            player.playVideo();
+            setTimeout(() => {
+                if (player.getPlayerState && player.getPlayerState() === YT.PlayerState.PLAYING) {
+                    updateMusicUI(true);
+                } else {
+                    updateMusicUI(false);
+                }
+            }, 600);
+        }
+
+        musicToggle.addEventListener("click", () => {
+            if (!isPlayerReady || !player) return;
+            if (isMusicOn) {
+                player.pauseVideo();
+                updateMusicUI(false);
+            } else {
+                player.playVideo();
+                updateMusicUI(true);
+            }
+        });
+
+        // Open letter transition
+        const introScreen = document.getElementById("intro-screen");
+        const openLetterBtn = document.getElementById("open-letter-btn");
+        const pageContent = document.getElementById("page-content");
+
+        openLetterBtn.addEventListener("click", () => {
+            tryStartAudio();
+            introScreen.classList.add("is-hidden");
+            pageContent.classList.add("is-visible");
+            setTimeout(updateScrollState, 150);
+        });
+
+        // Calm rain canvas that clears as she scrolls deeper into the promises
+        const canvas = document.getElementById("rain-canvas");
+        const ctx = canvas.getContext("2d");
+        let width = 0;
+        let height = 0;
+        let drops = [];
+        let scrollDepth = 0;
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            const totalDrops = Math.min(Math.floor(width / 14), 85);
+            drops = Array.from({ length: totalDrops }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                length: Math.random() * 14 + 8,
+                speed: Math.random() * 1.6 + 1.1,
+                opacity: Math.random() * 0.18 + 0.05
+            }));
+        }
+
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        function drawRain() {
+            ctx.clearRect(0, 0, width, height);
+            // Rain gently slows and fades as she reads toward the promises
+            const calmFactor = Math.max(0.25, 1 - scrollDepth * 0.72);
+            const fadeFactor = Math.max(0.18, 1 - scrollDepth * 0.78);
+
+            ctx.lineCap = "round";
+            for (let i = 0; i < drops.length; i++) {
+                const drop = drops[i];
+                ctx.beginPath();
+                ctx.moveTo(drop.x, drop.y);
+                ctx.lineTo(drop.x - 0.4, drop.y + drop.length);
+                ctx.strokeStyle = `rgba(143, 168, 200, ${drop.opacity * fadeFactor})`;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                drop.y += drop.speed * calmFactor;
+                drop.x -= 0.08 * calmFactor;
+
+                if (drop.y > height) {
+                    drop.y = -drop.length;
+                    drop.x = Math.random() * width;
+                }
+            }
+            requestAnimationFrame(drawRain);
+        }
+
+        drawRain();
+      // Reading progress bar & paragraph focus reveal on scroll
+        const progressFill = document.getElementById("progress-fill");
+        const focusBlocks = document.querySelectorAll(".focus-block");
+
+        function updateScrollState() {
+            const scrollTop = window.scrollY;
+            const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+            scrollDepth = maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
+            progressFill.style.width = `${scrollDepth * 100}%`;
+
+            const triggerBottom = window.innerHeight * 0.88;
+            focusBlocks.forEach((block) => {
+                const rect = block.getBoundingClientRect();
+                if (rect.top < triggerBottom) {
+                    block.classList.add("in-focus");
+                }
+            });
+        }
+
+        window.addEventListener("scroll", updateScrollState, { passive: true });
+        updateScrollState();
+
+        // Interactive promise anchor toggle
+        document.querySelectorAll(".promise-row").forEach((row) => {
+            row.addEventListener("click", () => {
+                row.classList.toggle("is-checked");
+            });
+        });
+    </script>
+</body>
+</html>
